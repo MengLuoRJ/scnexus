@@ -201,6 +201,7 @@
   "replay.timeline.commands": "Command timeline",
   "replay.commands.notice": "Recorded command issue times do not prove execution or actual training starts. User IDs belong to game.events and are not assumed to be player IDs. Raw ability IDs are retained; training, construction and other commands cannot yet be reliably distinguished. Targets are not the issuing units; linked names use earlier unit records. Previous selections do not identify the executing units.",
   "replay.commands.user": "Command user #{id}",
+  "replay.commands.seek": "View replay at {time}",
   "replay.commands.participant": "Command user",
   "replay.commands.ability": "Ability {link} · command {index}",
   "replay.commands.noAbility": "Command without an ability",

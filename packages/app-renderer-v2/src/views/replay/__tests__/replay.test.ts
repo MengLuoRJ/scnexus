@@ -631,7 +631,7 @@ test('renders actual economy fields, missing snapshots and bounded escaped produ
   expect(mocks.analyze).not.toHaveBeenCalled()
 })
 
-test('keeps decoded commands out of the production timeline when tracker insights are unavailable', async () => {
+test('shows decoded commands separately from production when tracker insights are unavailable', async () => {
   mocks.getAnalysis.mockResolvedValueOnce({
     ok: true,
     data: {
@@ -655,10 +655,15 @@ test('keeps decoded commands out of the production timeline when tracker insight
   await click(wrapper, 'Details')
   const dialog = wrapper.get('[role="dialog"]')
   expect(dialog.text()).toContain(en['replay.timeline.all'])
-  expect(dialog.text()).not.toContain('Ability 321 · command 1')
-  expect(dialog.text()).not.toContain('Command user #0')
+  const production = dialog.get('section[aria-label="Production timeline"]')
+  expect(production.text()).not.toContain('Ability 321 · command 1')
+  expect(production.text()).not.toContain('Command user #0')
+  expect(production.find('ol').exists()).toBe(false)
   expect(dialog.findAll('button').map((button) => button.text())).not.toContain('Command timeline')
-  expect(dialog.find('ol').exists()).toBe(false)
+  const commands = dialog.findComponent({ name: 'ReplayCommandTimeline' })
+  expect(commands.text()).toContain('Ability 321 · command 1')
+  expect(commands.text()).toContain('Command user #0')
+  expect(commands.find('li button').exists()).toBe(false)
   expect(mocks.analyze).not.toHaveBeenCalled()
 })
 

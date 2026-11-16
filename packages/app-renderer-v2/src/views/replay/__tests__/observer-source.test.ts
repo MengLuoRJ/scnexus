@@ -124,6 +124,27 @@ test.each(['en', 'zh', 'zh-Hant'] as const)(
   },
 )
 
+test('external command navigation opens and pauses observation and rejects invalid times', async () => {
+  vi.stubGlobal(
+    'requestAnimationFrame',
+    vi.fn<(callback: FrameRequestCallback) => number>().mockReturnValue(1),
+  )
+  const data = source()
+  data.loadWindow
+    .mockResolvedValueOnce(await windowAt(0))
+    .mockResolvedValueOnce(await windowAt(1700))
+  const wrapper = render(data)
+  await flushPromises()
+  await button(wrapper, en['replay.observer.play']).trigger('click')
+  await wrapper.vm.goToGameLoop(1700)
+  await flushPromises()
+  expect((wrapper.get('details').element as HTMLDetailsElement).open).toBe(true)
+  expect(wrapper.text()).toContain('1700 / 3200')
+  expect(button(wrapper, en['replay.observer.play']).exists()).toBe(true)
+  for (const loop of [-1, 3201, NaN, 1.5]) await wrapper.vm.goToGameLoop(loop)
+  expect(data.loadWindow.mock.calls.map((call) => call[0])).toEqual([0, 1700])
+})
+
 test('failed seeks retain the committed frame and retry the requested time', async () => {
   const data = source()
   data.loadWindow

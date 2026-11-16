@@ -89,6 +89,7 @@ function render(current = analysis) {
         Modal: { template: '<div role="dialog"><slot name="body"/><slot name="footer"/></div>' },
         Button: { props: ['label'], template: '<button>{{ label }}<slot/></button>' },
         Input: true,
+        Select: true,
         ReplayScoreCharts: true,
         ReplayBattleSummary: true,
         ReplayMetrics: true,
@@ -157,6 +158,82 @@ test('desktop analysis uses scoped IPC windows for positions while retaining coo
   expect(observerWindow.mock.calls.map((call) => call[2].gameLoop)).toEqual([0, 1700])
   expect(analysis).not.toHaveProperty('spatial')
   expect(history.units[0]!.observations[0]!.x).toBeNull()
+})
+
+test('the command timeline in the dialog pauses and seeks through scoped replay IPC, including repeated jumps', async () => {
+  const observerWindow = vi
+    .fn<ReplayApi['observerWindow']>()
+    .mockImplementation(async (_scope, _id, request) => {
+      const fromGameLoop = request.gameLoop < 1600 ? 0 : 1600
+      return {
+        ok: true,
+        data: {
+          replayId: analysis.replayId,
+          contentHash: analysis.contentHash,
+          parserVersion: analysis.parserVersion,
+          fromGameLoop,
+          toGameLoop: Math.min(3200, fromGameLoop + 1600),
+          timeline: {
+            durationGameLoops: 3200,
+            units: [
+              {
+                ...history.units[0]!,
+                observations: [
+                  {
+                    ...observation,
+                    gameLoop: fromGameLoop,
+                    x: fromGameLoop === 0 ? 20 : 40,
+                    y: 30,
+                    positionGameLoop: fromGameLoop,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      }
+    })
+  const watch = vi.fn<ReplayApi['watch']>()
+  vi.stubGlobal('scnexus', { replay: { observerWindow, watch } })
+  const wrapper = render({
+    ...analysis,
+    capabilities: {
+      initData: { state: 'missing', decoder: null, sourceBuild: 98310 },
+      attributes: { state: 'missing', decoder: null, sourceBuild: 98310 },
+      tracker: { state: 'available', decoder: 'test', sourceBuild: 98310 },
+      game: { state: 'available', decoder: 'test', sourceBuild: 98310 },
+    },
+    commands: [
+      {
+        gameLoop: 1700,
+        userId: 0,
+        abilityLink: null,
+        abilityIndex: null,
+        flags: 0,
+        target: { kind: 'none' },
+        selection: { unitTags: [262145], reason: null },
+      },
+    ],
+  })
+  await flushPromises()
+  expect(wrapper.findComponent({ name: 'ReplayCommandTimeline' }).exists()).toBe(true)
+  const observerDetails = wrapper
+    .findAll('details')
+    .find((item) => item.find('summary').text() === en['replay.observer.title'])!
+  expect((observerDetails.element as HTMLDetailsElement).open).toBe(false)
+  const jump = wrapper.get('button[aria-label="View replay at 1:46"]')
+  await jump.trigger('click')
+  await flushPromises()
+  expect((observerDetails.element as HTMLDetailsElement).open).toBe(true)
+  expect(wrapper.text()).toContain('1700 / 3200')
+  expect(wrapper.get('table').text()).toContain('40, 30')
+  await wrapper.get('input[type="range"]').setValue('0')
+  await flushPromises()
+  await jump.trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('1700 / 3200')
+  expect(observerWindow.mock.calls.map((call) => call[2].gameLoop)).toEqual([0, 1700, 0, 1700])
+  expect(watch).not.toHaveBeenCalled()
 })
 
 test('a descriptor for another replay is not loaded or sampled as a local timeline', async () => {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   ReplayAnalysis,
@@ -14,6 +14,7 @@ import ReplayMetrics from './ReplayMetrics.vue'
 import ReplayCoopDetails from './ReplayCoopDetails.vue'
 import ReplayChat from './ReplayChat.vue'
 import ReplayObserver from './ReplayObserver.vue'
+import ReplayCommandTimeline from './ReplayCommandTimeline.vue'
 import { replayPlayerName, replayResultClass, replayProfilePlayer } from './display'
 
 defineOptions({ name: 'ReplayAnalysisDialog' })
@@ -27,6 +28,10 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: []; analyze: []; delete: []; watch: [] }>()
 const { t, locale } = useI18n()
+const refObserver = useTemplateRef('refObserver')
+function seekCommand(gameLoop: number) {
+  void refObserver.value?.goToGameLoop(gameLoop)
+}
 function localTime(value: string | number | null) {
   return value === null ? t('replay.unknown') : new Date(value).toLocaleString(locale.value)
 }
@@ -226,10 +231,22 @@ watch([selectedId, () => props.analysis], () => {
           :hide-units="!!props.analysis?.metrics" />
         <ReplayObserver
           v-if="props.analysis"
+          ref="refObserver"
           :timeline="observerTimeline"
           :source="observerSource"
           :insights="props.analysis.insights"
           :tracker-partial="props.analysis.capabilities?.tracker?.state !== 'available'" />
+        <details
+          v-if="props.loaded || props.analysis"
+          class="min-w-0 rounded-xl border border-default bg-default p-4">
+          <summary class="cursor-pointer font-medium">{{ t('replay.timeline.commands') }}</summary>
+          <ReplayCommandTimeline
+            class="mt-3"
+            :analysis="props.analysis"
+            :busy="props.busy"
+            :seek-duration="observerTimeline?.durationGameLoops"
+            @seek="seekCommand" />
+        </details>
         <ReplayMetrics :metrics="props.analysis?.metrics" :record="props.record" />
         <ReplayChat
           v-if="props.loaded"

@@ -5,7 +5,12 @@ import type { ReplayAnalysisView } from '@scnexus/app-shared/types/replay.type'
 import { replayGameTime } from './insights'
 
 defineOptions({ name: 'ReplayCommandTimeline' })
-const props = defineProps<{ analysis: ReplayAnalysisView | null; busy: boolean }>()
+const props = defineProps<{
+  analysis: ReplayAnalysisView | null
+  busy: boolean
+  seekDuration?: number
+}>()
+const emit = defineEmits<{ seek: [gameLoop: number] }>()
 const { t } = useI18n()
 function targetLabel(command: NonNullable<ReplayAnalysisView['commands']>[number]) {
   const target = command.target
@@ -92,7 +97,22 @@ const available = computed(() => {
           v-for="(event, index) in visible"
           :key="page * size + index"
           class="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-3 px-3 py-2.5 text-sm odd:bg-muted/40 hover:bg-elevated/70">
-          <span class="font-mono text-xs tabular-nums text-muted">
+          <UButton
+            v-if="props.seekDuration !== undefined"
+            color="neutral"
+            variant="link"
+            size="xs"
+            class="justify-start p-0 font-mono text-xs tabular-nums"
+            :label="replayGameTime(event.gameLoop)"
+            :aria-label="t('replay.commands.seek', { time: replayGameTime(event.gameLoop) })"
+            :disabled="
+              props.busy ||
+              !Number.isSafeInteger(event.gameLoop) ||
+              event.gameLoop < 0 ||
+              event.gameLoop > props.seekDuration
+            "
+            @click="emit('seek', event.gameLoop)" />
+          <span v-else class="font-mono text-xs tabular-nums text-muted">
             {{ replayGameTime(event.gameLoop) }}
           </span>
           <div class="min-w-0 space-y-1">

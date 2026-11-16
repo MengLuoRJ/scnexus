@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ERRORS } from '@scnexus/app-shared/errors/app.error'
 import {
@@ -157,6 +157,22 @@ async function requestSeek(gameLoop: number, pause = false, unitTag?: string) {
 function jumpToAnalysis(gameLoop: number) {
   return requestSeek(gameLoop, true)
 }
+const refSection = useTemplateRef<HTMLDetailsElement>('refSection')
+async function goToGameLoop(gameLoop: number) {
+  if (
+    !observer ||
+    !Number.isSafeInteger(gameLoop) ||
+    gameLoop < 0 ||
+    gameLoop > (state.value?.duration ?? 0)
+  )
+    return
+  if (refSection.value) {
+    refSection.value.open = true
+    refSection.value.scrollIntoView?.({ block: 'start' })
+  }
+  await jumpToAnalysis(gameLoop)
+}
+defineExpose({ goToGameLoop })
 function jumpToEvent(unitTag: string, gameLoop: number) {
   return requestSeek(gameLoop, true, unitTag)
 }
@@ -281,7 +297,10 @@ onBeforeUnmount(dispose)
 </script>
 
 <template>
-  <details class="min-w-0 rounded-xl border border-default bg-default p-4" @toggle="toggleSection">
+  <details
+    ref="refSection"
+    class="min-w-0 rounded-xl border border-default bg-default p-4"
+    @toggle="toggleSection">
     <summary class="cursor-pointer font-medium">{{ t('replay.observer.title') }}</summary>
     <div class="mt-3 space-y-3 text-sm">
       <p class="text-xs text-muted">{{ t('replay.observer.notice') }}</p>

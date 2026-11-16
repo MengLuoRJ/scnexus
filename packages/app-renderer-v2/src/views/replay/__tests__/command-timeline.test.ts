@@ -88,6 +88,25 @@ test.each([
   },
 )
 
+test.each(['en', 'zh', 'zh-Hant'])(
+  'command times seek exact loops only when observation is available in %s',
+  async (locale) => {
+    const wrapper = render(analysis, locale)
+    expect(wrapper.find('li button').exists()).toBe(false)
+    await wrapper.setProps({ seekDuration: 16 })
+    const times = wrapper.findAll('li button')
+    await times[0]!.trigger('click')
+    expect(wrapper.emitted('seek')).toEqual([[16]])
+    expect(times[1]!.attributes('disabled')).toBeDefined()
+    await times[1]!.trigger('click')
+    await wrapper.setProps({ busy: true })
+    await wrapper.findAll('li button')[0]!.trigger('click')
+    expect(wrapper.emitted('seek')).toEqual([[16]])
+    expect(wrapper.text()).not.toContain('replay.commands.')
+    wrapper.unmount()
+  },
+)
+
 test('shows raw user zero, paginates, and resets on user change without guessing training', async () => {
   const wrapper = render()
   expect(wrapper.get('select').text()).toContain('Command user #0')

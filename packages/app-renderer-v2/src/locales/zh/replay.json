@@ -201,6 +201,7 @@
   "replay.timeline.commands": "指令时间轴",
   "replay.commands.notice": "显示录像记录的下达指令时间，不代表已执行或实际开始训练。用户编号属于 game.events，未验证前不与玩家编号混用；技能编号保留原始值，尚不能可靠区分训练、建造或其他指令。目标不是执行单位；关联名称来自指令之前的单位记录。此前选中不代表实际执行单位。",
   "replay.commands.user": "指令用户 #{id}",
+  "replay.commands.seek": "查看 {time} 时的录像",
   "replay.commands.participant": "指令用户",
   "replay.commands.ability": "技能 {link} · 子指令 {index}",
   "replay.commands.noAbility": "未携带技能的指令",

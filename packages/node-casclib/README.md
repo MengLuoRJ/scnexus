@@ -23,7 +23,7 @@ pnpm --filter @scnexus/node-casclib test
 
 In this repository, source preparation validates the CascLib submodule against
 the parent Git index and never replaces its source directory. Its initial
-commit is `2a280f5a231966dc5d1b534978dd9f9f04a374cd`. Outside this repository,
+commit is `52f2edcfad3bf8ba5d88154ae6a1b79348fbe779`. Outside this repository,
 the standalone package fetches the pinned fallback commit. A clean local
 checkout can be selected for standalone builds:
 

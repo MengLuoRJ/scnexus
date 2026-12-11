@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const destination = join(root, 'vendor', 'StormLib')
-const revision = '44ebfbfc109d76e2a85bbd5d8b0c949df7e65c6f'
+const revision = 'd60b7e6d3501474f4d92c7b9c752a37e78385f67'
 function git(args, cwd) {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
   if (result.error) throw result.error

@@ -24,7 +24,7 @@ pnpm --filter @scnexus/node-stormlib test
 
 In this repository, the build validates the StormLib submodule against the
 parent Git index and never replaces its source directory. Its initial commit is
-`44ebfbfc109d76e2a85bbd5d8b0c949df7e65c6f`. The build statically links bundled
+`d60b7e6d3501474f4d92c7b9c752a37e78385f67`. The build statically links bundled
 dependencies (system zlib/bzip2 on macOS). Outside this repository, the standalone
 package fetches the pinned fallback commit, or accepts a clean local checkout:
 

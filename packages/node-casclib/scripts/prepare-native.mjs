@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const destination = join(root, 'vendor', 'CascLib')
-const revision = '2a280f5a231966dc5d1b534978dd9f9f04a374cd'
+const revision = '52f2edcfad3bf8ba5d88154ae6a1b79348fbe779'
 function git(args, cwd) {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
   if (result.error) throw result.error

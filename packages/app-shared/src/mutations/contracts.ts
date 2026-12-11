@@ -121,9 +121,9 @@ export function validateWeeklyMutation(
     throw new Error('Invalid availability')
   const startsAt = timestamp(data.startsAt)
   const endsAt = timestamp(data.endsAt)
-  if (
-    !(Date.parse(startsAt) <= Date.parse(base.asOf) && Date.parse(base.asOf) < Date.parse(endsAt))
-  )
+  if (!(
+    Date.parse(startsAt) <= Date.parse(base.asOf) && Date.parse(base.asOf) < Date.parse(endsAt)
+  ))
     throw new Error('Invalid period')
   const mutation = object(data.mutation)
   const factors = items(mutation.mutators, 20)

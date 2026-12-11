@@ -28,7 +28,7 @@
     "build": "vite build"
   },
   "dependencies": {
-    "7z-bin": "26.4.0",
+    "7z-bin": "26.6.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@scnexus/bzip2-wasm": "workspace:*",
     "@scnexus/replay-parser": "workspace:*",
@@ -36,14 +36,14 @@
     "@scnexus/standard": "workspace:*",
     "@sentry/electron": "^8.3.0",
     "ajv": "^8.20.0",
-    "axios": "^1.21.0",
+    "axios": "^1.22.0",
     "electron-log": "^5.4.4",
     "electron-store": "^12.0.0",
     "electron-updater": "^6.8.11",
-    "filesize": "^11.0.29",
-    "hash-wasm": "^4.12.0",
+    "filesize": "^11.0.36",
+    "hash-wasm": "^4.13.0",
     "regedit": "^5.1.4",
-    "semver": "^7.8.5",
+    "semver": "^7.8.6",
     "uuid": "^14.0.3",
     "zod": "^4.6.7"
   },
@@ -53,7 +53,7 @@
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "typescript": "~6.0.3",
-    "vite": "^8.3.5",
-    "vitest": "^5.0.5"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

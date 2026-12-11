@@ -65,7 +65,7 @@
     "@scnexus/app-shared": "workspace:*",
     "@types/node": "^24.19.2",
     "@vitest/eslint-plugin": "^1.6.28",
-    "@x18n/cli": "0.1.14",
+    "@x18n/cli": "0.2.0",
     "cross-env": "^10.1.0",
     "electron": "^45.5.0",
     "eslint": "^10.13.0",
@@ -78,7 +78,7 @@
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "^8.3.5"
+    "vite": "^8.4.2"
   },
   "engines": {
     "node": ">=26.0.0",

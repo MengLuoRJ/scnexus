@@ -8,3 +8,9 @@ minimumReleaseAgeExclude:
 packages:
   - 'packages/*'
   - '!**/test/**'
+permissions:
+  '@x18n/cli':
+    skills: [x18n, x18n-check, x18n-setup]
+skills:
+  dirs:
+    - .agents/skills

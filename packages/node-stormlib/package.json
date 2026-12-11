@@ -53,7 +53,7 @@
   },
   "devDependencies": {
     "@types/node": "24.19.5",
-    "node-gyp": "13.1.0",
+    "node-gyp": "13.2.0",
     "typescript": "~6.0.3"
   },
   "engines": {

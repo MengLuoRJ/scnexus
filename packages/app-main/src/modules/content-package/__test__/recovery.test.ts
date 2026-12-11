@@ -166,7 +166,7 @@ test('7z input uses real bundled archive tools without extraction to live game',
     'Maps/A.SC2Map': 'map',
     'Mods/M.SC2Mod': 'mod',
   })
-  const { sevenZip } = await import('../../../utils/7zip-wrapper')
+  const { sevenZip } = await import('../../../utils/7zip')
   const archive = join(f.root, 'work.7z')
   await sevenZip.add(archive, ['.'], { cwd: input.path, archiveType: '7z' })
   const service = new ContentService(

@@ -418,7 +418,7 @@ test('ZIP input and source changes reject stale installation without touching so
     ),
     'Nested/Maps/A.SC2Map': 'map',
   })
-  const { sevenZip } = await import('../../../utils/7zip-wrapper')
+  const { sevenZip } = await import('../../../utils/7zip')
   const archive = join(f.root, 'input.zip')
   await sevenZip.add(archive, ['Nested'], {
     cwd: inputFolder.path,

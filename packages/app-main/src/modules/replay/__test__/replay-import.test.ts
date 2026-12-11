@@ -15,7 +15,7 @@ vi.mock('../../../utils/application-data', () => ({
 }))
 
 import { getApplicationDataDirectory } from '../../../utils/application-data'
-import { SevenZipWrapper } from '../../../utils/7zip-wrapper'
+import { SevenZipWrapper } from '../../../utils/7zip'
 import { ReplayLibraryService } from '../replay'
 import { replayDatabase } from '../replay-db'
 

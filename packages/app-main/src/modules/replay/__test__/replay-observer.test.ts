@@ -18,7 +18,7 @@ import {
 
 vi.mock('electron', () => ({ app: { isPackaged: false, getPath: () => '' } }))
 vi.mock('../../../stores/setting', () => ({ settingRepository: { getKey: () => '' } }))
-vi.mock('../../../utils/7zip-wrapper', () => ({ SevenZipWrapper: class {} }))
+vi.mock('../../../utils/7zip', () => ({ SevenZipWrapper: class {} }))
 vi.mock('../../../utils/application-data', () => ({
   getApplicationDataDirectory: vi.fn<() => string>(),
 }))

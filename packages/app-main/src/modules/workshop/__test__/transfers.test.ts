@@ -20,7 +20,7 @@ import {
 } from '../service'
 import { parseManifest, fingerprint, precheckPackage, PART_SIZE } from '../precheck'
 import { getFileMd5, getFileMd5Wasm } from '../../../utils/file-md5'
-import { sevenZip } from '../../../utils/7zip-wrapper'
+import { sevenZip } from '../../../utils/7zip'
 import type { AuthSnapshot } from '@scnexus/app-shared/types/auth.type'
 
 const roots: string[] = []
@@ -224,7 +224,10 @@ test.each([bytes.length, 2147483647])(
     await writeFile(path, bytes)
     const list = vi.spyOn(sevenZip, 'list').mockRejectedValue(new Error('ARCHIVE_PARSE_REACHED'))
     await expect(precheckPackage(path, limit)).rejects.toThrow('ARCHIVE_PARSE_REACHED')
-    expect(list).toHaveBeenCalledWith(path)
+    expect(list).toHaveBeenCalledWith(
+      path,
+      expect.objectContaining({ onWarning: expect.any(Function) }),
+    )
   },
 )
 

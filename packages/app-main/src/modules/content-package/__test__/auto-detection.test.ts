@@ -7,7 +7,7 @@ import { ERRORS } from '@scnexus/app-shared/errors/app.error'
 import { openSource } from '../source'
 import { detectCampaign, detectCustomize } from '../auto-detector'
 import { gamePaths } from '../../scii-game-setting/scii-game-setting'
-import { sevenZip, SevenZipRunner } from '../../../utils/7zip-wrapper'
+import { sevenZip } from '../../../utils/7zip'
 import { validateCampaignRecord } from '../../../stores/campaign'
 import { validateCustomizeRecord } from '../../../stores/customize'
 import type {
@@ -196,12 +196,10 @@ test.each([undefined, 'zip', '7z'] as const)(
     )
     const reads = vi.spyOn(sevenZip, 'readFile')
     const extract = vi.spyOn(sevenZip, 'extractExact')
-    const spawn = vi.spyOn(SevenZipRunner.prototype, 'spawn')
     const analysis = await f.service.analyze('campaign', f.input)
     expect(analysis.modes.auto?.package.name).toBe('NoDescriptor')
     expect(reads).not.toHaveBeenCalled()
     expect(extract).not.toHaveBeenCalled()
-    spawn.mockClear()
     const record = await f.service.install(
       { analysisId: analysis.analysisId, mode: 'auto', decisions: [] },
       'campaign',
@@ -216,7 +214,6 @@ test.each([undefined, 'zip', '7z'] as const)(
     expect(await readFile(record.descriptorPath, 'utf8')).toContain('NoDescriptor')
     expect(reads).not.toHaveBeenCalled()
     expect(extract).toHaveBeenCalledTimes(format ? 1 : 0)
-    expect(spawn.mock.calls).toHaveLength(format ? 1 : 0)
     await expect(stat(join(f.game, 'Mods/Core.SC2Mod'))).rejects.toMatchObject({ code: 'ENOENT' })
     const duplicate = await f.service.analyze('campaign', f.input)
     expect(duplicate.existingInstallations.auto[0]?.localId).toBe(record.localId)
@@ -328,7 +325,6 @@ test.each([undefined, 'zip', '7z'] as const)(
     )
     const reads = vi.spyOn(sevenZip, 'readFile')
     const extract = vi.spyOn(sevenZip, 'extractExact')
-    const spawn = vi.spyOn(SevenZipRunner.prototype, 'spawn')
     const analysis = await f.service.analyze('customize', f.input)
     const preview = analysis.modes.auto!
     expect(preview.package).toMatchObject({
@@ -342,7 +338,6 @@ test.each([undefined, 'zip', '7z'] as const)(
     expect(preview.fileCount).toBe(3)
     expect(reads).not.toHaveBeenCalled()
     expect(extract).not.toHaveBeenCalled()
-    spawn.mockClear()
     const progress =
       vi.fn<(progress: import('@scnexus/app-shared/types/content.type').InstallProgress) => void>()
     const record = await f.service.install(
@@ -367,7 +362,6 @@ test.each([undefined, 'zip', '7z'] as const)(
     ])
     expect(reads).not.toHaveBeenCalled()
     expect(extract).toHaveBeenCalledTimes(format ? 1 : 0)
-    expect(spawn.mock.calls).toHaveLength(format ? 1 : 0)
     expect(progress.mock.calls.at(-1)?.[0].stage).toBe('completed')
     await f.service.scan()
     expect(f.service.list('customize').records[0].origin).toBe('auto-detected')

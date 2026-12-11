@@ -35,7 +35,7 @@ import { inspectLocalReplay, REPLAY_INSPECTION_VERSION } from './replay-inspecti
 import { hashReplayFile } from './replay-files'
 import { REPLAY_ANALYSIS_VERSION } from './replay-analysis'
 import { runReplayAnalysis } from './replay-analysis-runner'
-import { SevenZipWrapper } from '../../utils/7zip-wrapper'
+import { SevenZipWrapper, reportSevenZipWarning } from '../../utils/7zip'
 import { runReplayExecutable } from '../customize/client-launcher'
 
 export class ReplayLibraryService {
@@ -233,6 +233,7 @@ export class ReplayLibraryService {
         archiveType: 'zip',
         cwd: files,
         recursive: false,
+        onWarning: reportSevenZipWarning,
       })
       // Same-volume hard link publishes a complete archive without replacing existing files.
       await link(archive, output)
@@ -354,7 +355,9 @@ export class ReplayLibraryService {
   async importReplayArchive(scope: ReplayScope, archivePath: string): Promise<ReplayRecord[]> {
     await this.ensureReady()
     const destinationDir = await resolveReplayScope(this.rootDirectory(), scope)
-    const listing = await this.archiveReader.list(archivePath)
+    const listing = await this.archiveReader.list(archivePath, {
+      onWarning: reportSevenZipWarning,
+    })
     const paths = new Set<string>()
     let totalBytes = 0
     const entries = listing.entries.filter((entry) => {
@@ -403,6 +406,7 @@ export class ReplayLibraryService {
         const target = join(outputDir, ...entry.path.split(/[\\/]/))
         const data = await this.archiveReader.readFile(archivePath, entry.path, {
           maxBytes: 128 * 1024 * 1024,
+          onWarning: reportSevenZipWarning,
         })
         if (data.length !== entry.size)
           throw new Error('Replay archive entry size changed during import')

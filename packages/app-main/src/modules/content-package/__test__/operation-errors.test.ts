@@ -1,9 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { EventEmitter } from 'node:events'
-import { PassThrough } from 'node:stream'
-import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { AppError, ERRORS } from '@scnexus/app-shared/errors/app.error'
 import type { ContentStore, CampaignActiveStoreData } from '@scnexus/app-shared/types/content.type'
 
@@ -46,14 +43,7 @@ import { ContentService } from '../content-package'
 import { fileTransaction } from '../transaction'
 import { gamePaths } from '../../scii-game-setting/scii-game-setting'
 import { ipcHandle } from '../../../utils/ipc-util'
-import {
-  sevenZip,
-  SevenZipRunner,
-  SevenZipError,
-  SevenZipTimeoutError,
-} from '../../../utils/7zip-wrapper'
-import { assertPathExists } from '../../../utils/7zip-wrapper/runner'
-import { extractExact, extractToStream } from '../../../utils/7zip-wrapper/commands'
+import { sevenZip, SevenZipError } from '../../../utils/7zip'
 
 const roots: string[] = []
 afterEach(async () => {
@@ -253,17 +243,16 @@ test.each([false, true])(
     const archive = join(f.root, 'input.zip')
     await sevenZip.add(archive, ['.'], { cwd: f.source, archiveType: 'zip' })
     const analysis = await f.service.analyze('customize', { kind: 'archive', path: archive })
-    const run = SevenZipRunner.prototype.run
-    vi.spyOn(SevenZipRunner.prototype, 'run').mockImplementation(async function (args, options) {
-      const result = await run.call(this, args, options)
-      if (args[0] === 'x') {
-        if (missing)
-          await rm(join(args.find((arg) => arg.startsWith('-o'))!.slice(2), 'Maps', 'A.SC2Map'))
+    const extract = sevenZip.extractExact.bind(sevenZip)
+    vi.spyOn(sevenZip, 'extractExact').mockImplementation(
+      async (archivePath, files, outputDir, options) => {
+        const result = await extract(archivePath, files, outputDir, options)
+        if (missing) await rm(join(outputDir, 'Maps', 'A.SC2Map'))
         result.exitCode = 1
         options!.onWarning!(result)
-      }
-      return result
-    })
+        return result
+      },
+    )
     const result = await invoke(() =>
       f.service.install({ analysisId: analysis.analysisId, mode: 'scnexus', decisions: [] }),
     )
@@ -275,89 +264,19 @@ test.each([false, true])(
   },
 )
 
-test('selection-list cleanup cannot override successful result or extraction failure', async () => {
+test('archive extraction failure retains cause and does not become diagnostics', async () => {
   const f = await fixture()
   const archive = join(f.root, 'input.zip')
-  await writeFile(archive, '')
-  const runner = new SevenZipRunner()
-  vi.spyOn(runner, 'run').mockResolvedValue({
-    command: '',
-    args: [],
-    exitCode: 0,
-    stdout: '',
-    stderr: '',
+  await sevenZip.add(archive, ['.'], { cwd: f.source, archiveType: 'zip' })
+  const analysis = await f.service.analyze('customize', { kind: 'archive', path: archive })
+  vi.spyOn(sevenZip, 'extractExact').mockRejectedValue(new SevenZipError('extract failed'))
+  const result = await invoke(() =>
+    f.service.install({ analysisId: analysis.analysisId, mode: 'scnexus', decisions: [] }),
+  )
+  expect(result).toMatchObject({
+    ok: false,
+    error: { code: 'M036', message: expect.stringContaining('extract failed') },
   })
-  mock.faults.set('rm', (path) => {
-    if (path.includes('.scnexus-list-')) throw errno('EPERM')
-  })
-  expect(
-    await invoke(() => extractExact(runner, archive, ['a'], join(f.root, 'output'))),
-  ).toMatchObject({ ok: true, warnings: [{ code: 'M062' }] })
-  vi.mocked(runner.run).mockRejectedValue(new SevenZipError('extract failed'))
-  expect(
-    await invoke(() => extractExact(runner, archive, ['a'], join(f.root, 'output'))),
-  ).toMatchObject({ ok: false, error: { code: 'M036', message: 'extract failed' } })
-})
-
-function processFixture() {
-  return Object.assign(new EventEmitter(), {
-    stdout: new PassThrough(),
-    stderr: new PassThrough(),
-    kill: vi.fn<() => boolean>(() => true),
-    exitCode: null,
-    killed: false,
-  }) as unknown as ChildProcessWithoutNullStreams
-}
-test.each(['stdout', 'stderr', 'process'])(
-  '7z %s error deterministically rejects only after close',
-  async (where) => {
-    const runner = new SevenZipRunner(),
-      child = processFixture()
-    vi.spyOn(runner, 'spawn').mockReturnValue(child)
-    const promise = runner.run(['x'], {
-      onProgress: () => {
-        throw Error('progress callback')
-      },
-    })
-    expect(() => child.stdout.emit('data', Buffer.from('10%\r'))).not.toThrow()
-    if (where === 'process') child.emit('error', Error('child failed'))
-    else child[where as 'stdout' | 'stderr'].emit('error', Error('stream failed'))
-    child.emit('close', 0)
-    await expect(promise).rejects.toBeInstanceOf(SevenZipError)
-  },
-)
-
-test('stream extraction error waits for close and timeout retains deterministic classification', async () => {
-  const runner = new SevenZipRunner(),
-    child = processFixture()
-  vi.spyOn(runner, 'spawn').mockReturnValue(child)
-  const output = extractToStream(runner, 'archive', 'metadata.txt')
-  const read = (async () => {
-    for await (const chunk of output) void chunk
-  })()
-  child.stderr.emit('error', Error('stream failed'))
-  child.emit('close', 0)
-  await expect(read).rejects.toBeInstanceOf(SevenZipError)
-  vi.useFakeTimers()
-  try {
-    const second = processFixture()
-    vi.mocked(runner.spawn).mockReturnValue(second)
-    const promise = runner.run(['x'], { timeout: 100 })
-    vi.advanceTimersByTime(100)
-    second.emit('error', Error('termination error'))
-    second.emit('close', null)
-    await expect(promise).rejects.toBeInstanceOf(SevenZipTimeoutError)
-  } finally {
-    vi.useRealTimers()
-  }
-})
-
-test('assertPathExists preserves permission errors instead of disguising as missing paths', async () => {
-  const error = errno('EACCES')
-  mock.faults.set('access', () => {
-    throw error
-  })
-  await expect(assertPathExists('anywhere')).rejects.toBe(error)
 })
 
 test('scanner directory permission failures propagate through IPC', async () => {

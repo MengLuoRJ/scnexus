@@ -5,7 +5,7 @@ import type {
 } from '@scnexus/app-shared/types/workshop.type'
 import type { ContentSource } from '../content-package/source'
 import { logicalPath } from '../content-package/paths'
-import { sevenZip } from '../../utils/7zip-wrapper'
+import { sevenZip, reportSevenZipWarning } from '../../utils/7zip'
 
 export const DISPLAY_CHANGELOG_MAX_BYTES = 262144
 
@@ -214,6 +214,7 @@ export async function readDisplayChangelog(
     const bytes = await sevenZip.readFile(source.input.path, path, {
       maxBytes: DISPLAY_CHANGELOG_MAX_BYTES,
       timeout: 120000,
+      onWarning: reportSevenZipWarning,
     })
     if (bytes.length !== entry.bytes) throw new Error('CHANGELOG_CHANGED')
     return { displayChangelog: convertDisplayChangelog(bytes, extension) }

@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises'
 import { expect, it, vi } from 'vitest'
 vi.mock('../../../stores/setting', () => ({ settingRepository: { getKey: () => '' } }))
 vi.mock('electron', () => ({ app: { isPackaged: false, getPath: () => '' } }))
-vi.mock('../../../utils/7zip-wrapper', () => ({ SevenZipWrapper: class {} }))
+vi.mock('../../../utils/7zip', () => ({ SevenZipWrapper: class {} }))
 import { analyzeLocalReplay } from '../replay-analysis'
 import { inspectLocalReplay } from '../replay-inspection'
 import { openMpq } from '../../../utils/mpq'

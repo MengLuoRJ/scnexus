@@ -114,7 +114,7 @@ async function fixture(
   }
   let input = { kind: 'directory' as 'directory' | 'archive', path: source }
   if (archive) {
-    const { sevenZip } = await import('../../../utils/7zip-wrapper')
+    const { sevenZip } = await import('../../../utils/7zip')
     const path = join(root, 'package.zip')
     await sevenZip.add(path, await readdir(source), { cwd: source, archiveType: 'zip' })
     input = { kind: 'archive', path }

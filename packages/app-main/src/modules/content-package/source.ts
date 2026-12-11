@@ -9,10 +9,15 @@ import {
   normalizeError,
   type ErrorDefinition,
 } from '@scnexus/app-shared/errors/app.error'
-import { sevenZip, SevenZipError, SevenZipTimeoutError } from '../../utils/7zip-wrapper'
+import {
+  sevenZip,
+  SevenZipError,
+  SevenZipTimeoutError,
+  reportSevenZipWarning,
+} from '../../utils/7zip'
 import { logicalPath, keyPath, safePath, walkReadOnly } from './paths'
 import { reportOperationWarning } from '../../utils/operation-warnings'
-import type { SevenZipResult } from '../../utils/7zip-wrapper/types'
+import type { SevenZipResult } from '../../utils/7zip'
 
 async function archiveOperation<T>(
   definition: ErrorDefinition,
@@ -202,7 +207,7 @@ export async function openSource(input: SourceInput): Promise<ContentSource> {
   } else {
     archiveHash = await hashFile(input.path)
     const result = await archiveOperation(ERRORS.ARCHIVE_INVALID, 'Archive listing failed', () =>
-      sevenZip.list(input.path),
+      sevenZip.list(input.path, { onWarning: reportSevenZipWarning }),
     )
     for (const entry of result.entries) {
       if (/^[\\/]/.test(entry.path)) throw new AppError(ERRORS.FILESYSTEM_PATH_REJECTED)
@@ -227,7 +232,11 @@ export async function openSource(input: SourceInput): Promise<ContentSource> {
       if (!/^(package\.json|metadata\.txt)$/i.test(path.split('/').at(-1) ?? ''))
         throw new AppError(ERRORS.ARCHIVE_METADATA_INVALID)
       return archiveOperation(ERRORS.ARCHIVE_EXTRACT_FAILED, 'Archive metadata read failed', () =>
-        sevenZip.readFile(input.path, path, { maxBytes: 1024 * 1024, timeout: 120000 }),
+        sevenZip.readFile(input.path, path, {
+          maxBytes: 1024 * 1024,
+          timeout: 120000,
+          onWarning: reportSevenZipWarning,
+        }),
       ).then((data) => {
         if (data.length !== entries.find((entry) => entry.path === path)?.bytes)
           throw new AppError(ERRORS.ARCHIVE_EXTRACT_FAILED, {

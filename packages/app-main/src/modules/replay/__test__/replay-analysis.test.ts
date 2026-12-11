@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-vi.mock('../../../utils/7zip-wrapper', () => ({ SevenZipWrapper: class {} }))
+vi.mock('../../../utils/7zip', () => ({ SevenZipWrapper: class {} }))
 vi.mock('../../../utils/application-data', () => ({
   getApplicationDataDirectory: vi.fn<() => string>(),
 }))

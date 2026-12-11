@@ -2,15 +2,11 @@ import { afterEach, expect, test, vi } from 'vitest'
 vi.mock('electron', () => ({ app: { isPackaged: false } }))
 import { mkdir, writeFile, readFile, rm, readdir, stat, utimes } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
-import { EventEmitter } from 'node:events'
-import { PassThrough } from 'node:stream'
-import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { join } from 'node:path'
 import { ContentService } from '../content-package'
 import { openSource } from '../source'
 import { gamePaths } from '../../scii-game-setting/scii-game-setting'
-import { sevenZip, SevenZipRunner } from '../../../utils/7zip-wrapper'
-import { extractExact } from '../../../utils/7zip-wrapper/commands'
+import { sevenZip } from '../../../utils/7zip'
 import type {
   ContentStore,
   CampaignActiveStoreData,
@@ -118,7 +114,6 @@ test.each(['zip', '7z'] as const)(
     const f = await fixture(format)
     const reads = vi.spyOn(sevenZip, 'readFile')
     const extract = vi.spyOn(sevenZip, 'extractExact')
-    const spawn = vi.spyOn(SevenZipRunner.prototype, 'spawn')
     const analysis = await f.service.analyze(f.type, { kind: 'archive', path: f.archive })
     expect(reads.mock.calls.map((call) => call[1])).toEqual(['Wrapper/package.json'])
     expect(extract).not.toHaveBeenCalled()
@@ -127,7 +122,6 @@ test.each(['zip', '7z'] as const)(
       'Maps/Campaign/Level.SC2Map',
     ])
     reads.mockClear()
-    spawn.mockClear()
     const events: InstallProgress[] = []
     const record = await f.service.install(
       { analysisId: analysis.analysisId, mode: 'scnexus', decisions: [] },
@@ -135,8 +129,6 @@ test.each(['zip', '7z'] as const)(
       (event) => events.push(event),
     )
     expect(extract).toHaveBeenCalledTimes(1)
-    expect(spawn.mock.calls).toHaveLength(1)
-    expect(spawn.mock.calls[0][0][0]).toBe('x')
     expect(reads).not.toHaveBeenCalled()
     expect(extract.mock.calls[0][1]).not.toContain('Wrapper/unused.bin')
     expect(
@@ -280,68 +272,18 @@ test.each(['cancel', 'store'] as const)(
   },
 )
 
-test('exact extraction uses UTF8 list file for large literal lists, disables wildcards and removes list file', async () => {
-  const root = join(process.cwd(), '.archive-list-' + randomUUID())
-  roots.push(root)
-  const output = join(root, 'out')
-  await mkdir(output, { recursive: true })
-  const archive = join(root, 'archive.7z')
-  await writeFile(archive, '')
-  const files = [
-    '@literal',
-    '-argument',
-    'wild*.SC2Mod',
-    'question?.SC2Mod',
-    '中文.txt',
-    ...Array.from({ length: 3000 }, (_, i) => `folder/file-${i}.txt`),
-  ]
-  const runner = new SevenZipRunner()
-  vi.spyOn(runner, 'run').mockImplementation(async (args) => {
-    const list = args.find((arg) => arg.startsWith('-i@'))!.slice(3)
-    expect(await readFile(list, 'utf8')).toBe(files.join('\n'))
-    expect(args).toContain('-spd')
-    expect(args).toContain('-scsUTF-8')
-    expect(args).toContain('-r-')
-    expect(args.at(-2)).toBe('--')
-    expect(args.at(-1)).toBe(archive)
-    expect(args.length).toBeLessThan(15)
-    return { args, command: runner.binaryPath, exitCode: 0, stdout: '', stderr: '' }
-  })
-  await extractExact(runner, archive, files, output)
-  expect((await readdir(root)).filter((name) => name.startsWith('.scnexus-list-'))).toEqual([])
-  await expect(extractExact(runner, archive, ['../escape'], output)).rejects.toThrow(
-    'Invalid exact',
+test('exact extraction rejects unsafe paths before touching the archive', async () => {
+  const archive = join(process.cwd(), 'missing-' + randomUUID() + '.7z')
+  const output = join(process.cwd(), 'missing-output-' + randomUUID())
+  await expect(sevenZip.extractExact(archive, ['../escape'], output)).rejects.toThrow(
+    'Invalid exact extraction paths',
   )
-  await expect(extractExact(runner, archive, ['bad\nname'], output)).rejects.toThrow(
-    'Invalid exact',
+  await expect(sevenZip.extractExact(archive, ['bad\nname'], output)).rejects.toThrow(
+    'Invalid exact extraction paths',
   )
-})
-
-test('7z runner buffers split percentages and UTF8 filenames without inventing progress', async () => {
-  const runner = new SevenZipRunner()
-  const child = Object.assign(new EventEmitter(), {
-    stdout: new PassThrough(),
-    stderr: new PassThrough(),
-    kill: () => true,
-  }) as unknown as ChildProcessWithoutNullStreams
-  vi.spyOn(runner, 'spawn').mockReturnValue(child)
-  const events: { percent: number; file?: string }[] = []
-  const result = runner.run(['x'], { onProgress: (event) => events.push(event) })
-  child.stdout.emit('data', Buffer.from(' 1'))
-  child.stdout.emit('data', Buffer.from('0% '))
-  expect(events).toEqual([])
-  const name = Buffer.from('地图')
-  child.stdout.emit('data', name.subarray(0, 2))
-  child.stdout.emit('data', Buffer.concat([name.subarray(2), Buffer.from('\r')]))
-  child.stderr.emit('data', Buffer.from(' 37%\b'))
-  child.stdout.emit('data', Buffer.from('100%'))
-  child.emit('close', 0)
-  await result
-  expect(events).toEqual([
-    { percent: 10, file: '地图' },
-    { percent: 37, file: undefined },
-    { percent: 100, file: undefined },
-  ])
+  await expect(sevenZip.extractExact(archive, [], output)).rejects.toThrow(
+    'Invalid exact extraction paths',
+  )
 })
 
 test('real solid 7z large list treats leading @ and dash names literally', async () => {
@@ -359,17 +301,14 @@ test('real solid 7z large list treats leading @ and dash names literally', async
   await sevenZip.add(archive, ['.'], { cwd: input, archiveType: '7z', solid: true })
   const output = join(f.root, 'out')
   await mkdir(output)
-  const spawned = vi.spyOn(SevenZipRunner.prototype, 'spawn')
   await sevenZip.extractExact(archive, files, output)
-  expect(spawned).toHaveBeenCalledTimes(1)
   expect(await readdir(output)).toHaveLength(files.length)
   expect(await readFile(join(output, '@literal.txt'), 'utf8')).toBe('@literal.txt')
   expect(await readFile(join(output, '-switch.txt'), 'utf8')).toBe('-switch.txt')
   expect(await readFile(join(output, '中文.txt'), 'utf8')).toBe('中文.txt')
-  expect((await readdir(f.root)).some((name) => name.startsWith('.scnexus-list-'))).toBe(false)
 })
 
-test('real aborted 7z process rejects after closing and removes selection list', async () => {
+test('pre-aborted extraction signal rejects before reading the archive', async () => {
   const f = await fixture('7z')
   const output = join(f.root, 'aborted')
   await mkdir(output)
@@ -379,8 +318,7 @@ test('real aborted 7z process rejects after closing and removes selection list',
     sevenZip.extractExact(f.archive, ['Wrapper/package.json'], output, {
       signal: controller.signal,
     }),
-  ).rejects.toThrow('7-Zip process failed')
-  expect((await readdir(f.root)).some((name) => name.startsWith('.scnexus-list-'))).toBe(false)
+  ).rejects.toMatchObject({ name: 'AbortError' })
 })
 
 test('archive change during preview metadata reads rejects the snapshot without extracting', async () => {

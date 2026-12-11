@@ -6,7 +6,7 @@ import { ContentService } from '../content-package'
 import { classifySource } from '../classification'
 import { openSource } from '../source'
 import { gamePaths } from '../../scii-game-setting/scii-game-setting'
-import { sevenZip } from '../../../utils/7zip-wrapper'
+import { sevenZip } from '../../../utils/7zip'
 import type {
   ContentStore,
   CampaignActiveStoreData,

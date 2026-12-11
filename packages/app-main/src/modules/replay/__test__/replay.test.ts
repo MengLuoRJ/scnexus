@@ -13,11 +13,12 @@ const archiveMock = vi.hoisted(() => ({
   list: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   readFile: vi.fn<(...args: unknown[]) => Promise<Buffer>>(),
 }))
-vi.mock('../../../utils/7zip-wrapper', () => ({
+vi.mock('../../../utils/7zip', () => ({
   SevenZipWrapper: class {
     list = archiveMock.list
     readFile = archiveMock.readFile
   },
+  reportSevenZipWarning: vi.fn<() => void>(),
 }))
 vi.mock('../../../utils/application-data', () => ({
   getApplicationDataDirectory: vi.fn<() => string>(),

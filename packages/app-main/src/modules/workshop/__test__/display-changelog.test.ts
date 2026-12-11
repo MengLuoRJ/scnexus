@@ -11,7 +11,7 @@ import { precheckPackage } from '../precheck'
 import { createWorkshopService } from '../service'
 import type { AuthSnapshot } from '@scnexus/app-shared/types/auth.type'
 import { openSource, type ContentSource } from '../../content-package/source'
-import { sevenZip } from '../../../utils/7zip-wrapper'
+import { sevenZip } from '../../../utils/7zip'
 
 const roots: string[] = []
 afterEach(async () => {
@@ -124,6 +124,7 @@ test('missing reference is absent, while oversized members and failed reads only
   expect(read).toHaveBeenCalledWith('selected.zip', 'notes.md', {
     maxBytes: DISPLAY_CHANGELOG_MAX_BYTES,
     timeout: 120000,
+    onWarning: expect.any(Function),
   })
   read.mockResolvedValue(Buffer.from('size mismatch'))
   expect(await readDisplayChangelog(source(), { changelog: 'notes.md' })).toEqual({

@@ -6,7 +6,7 @@ import type { ReplayScope } from '@scnexus/app-shared/types/replay.type'
 
 vi.mock('electron', () => ({ app: { getPath: () => 'D:\\Documents' } }))
 vi.mock('../../../stores/setting', () => ({ settingRepository: { getKey: () => '' } }))
-vi.mock('../../../utils/7zip-wrapper', () => ({ SevenZipWrapper: class {} }))
+vi.mock('../../../utils/7zip', () => ({ SevenZipWrapper: class {} }))
 vi.mock('../../../utils/application-data', () => ({
   getApplicationDataDirectory: vi.fn<() => string>(),
 }))

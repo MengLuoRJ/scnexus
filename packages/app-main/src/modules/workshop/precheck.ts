@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { lstat, open } from 'node:fs/promises'
 import { isPackage } from '@scnexus/standard/package'
-import { sevenZip } from '../../utils/7zip-wrapper'
+import { sevenZip, reportSevenZipWarning } from '../../utils/7zip'
 import { openSource } from '../content-package/source'
 import { readDisplayChangelog } from './display-changelog'
 
@@ -138,7 +138,7 @@ export async function precheckPackage(
   )
   assert(info.isFile() && !info.isSymbolicLink() && info.size > 0)
   assert(info.size <= maxPackageBytes, 'PACKAGE_QUOTA_EXCEEDED')
-  const listing = await sevenZip.list(path)
+  const listing = await sevenZip.list(path, { onWarning: reportSevenZipWarning })
   listing.entries = listing.entries.map((entry) => ({
     ...entry,
     path: entry.path.replaceAll('\\', '/'),

@@ -34,7 +34,7 @@
     "@scnexus/replay-parser": "workspace:*",
     "@scnexus/sc2-observer": "workspace:*",
     "@scnexus/standard": "workspace:*",
-    "@sentry/electron": "^8.3.0",
+    "@sentry/electron": "^8.5.0",
     "ajv": "^8.20.0",
     "axios": "^1.22.0",
     "electron-log": "^5.4.4",
@@ -50,7 +50,7 @@
   "devDependencies": {
     "@scnexus/app-shared": "workspace:*",
     "@types/semver": "^7.8.0",
-    "electron": "^45.5.0",
+    "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "typescript": "~6.0.3",
     "vite": "^8.4.2",

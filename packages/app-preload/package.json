@@ -25,10 +25,10 @@
   },
   "dependencies": {
     "@scnexus/app-shared": "workspace:*",
-    "@sentry/electron": "8.3.0"
+    "@sentry/electron": "8.5.0"
   },
   "devDependencies": {
-    "electron": "^45.5.0",
+    "electron": "^45.7.0",
     "typescript": "~6.0.3",
     "vite": "^8.4.2"
   }

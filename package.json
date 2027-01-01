@@ -68,7 +68,7 @@
     "@x18n/cli": "0.2.0",
     "cross-env": "^10.1.0",
     "electron": "^45.7.0",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-oxlint": "~1.97.0",
     "eslint-plugin-vue": "~10.13.0",

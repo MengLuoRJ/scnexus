@@ -44,7 +44,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@iconify-json/tabler": "^1.2.50",
+    "@iconify-json/tabler": "^1.2.55",
     "@tsconfig/node24": "^24.0.6",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^24.19.5",

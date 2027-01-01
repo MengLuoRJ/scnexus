@@ -234,8 +234,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@iconify-json/tabler':
-        specifier: ^1.2.50
-        version: 1.2.50
+        specifier: ^1.2.55
+        version: 1.2.55
       '@tsconfig/node24':
         specifier: ^24.0.6
         version: 24.0.6
@@ -871,8 +871,8 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@iconify-json/tabler@1.2.50':
-    resolution: {integrity: sha512-PjkMCVgS7kQRFA03ZnvY7yU8HcbwLNF6IcUTYlwK8tVFSdvLsPAtM0EbF3s4aS851HLnFJK7Q8gN3d/2H8npYg==}
+  '@iconify-json/tabler@1.2.55':
+    resolution: {integrity: sha512-9jsilVbqIytfgA3CV8KUe75i3quhh6IuwHbtJjOUxIBy9GWqSYRsts/bqNt1OFGav6nU5TjZ9jm5VawMzpc0bw==}
 
   '@iconify/collections@1.0.776':
     resolution: {integrity: sha512-RLTwSLPYVevLIlOkQ5iQVr8aXklVR0YYobIlDk3mXaanjDqDeenBV0Ir8Izkixahwr4Xw2XIj97D5Zbvt30YRw==}
@@ -6639,7 +6639,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@iconify-json/tabler@1.2.50':
+  '@iconify-json/tabler@1.2.55':
     dependencies:
       '@iconify/types': 2.0.0
 
